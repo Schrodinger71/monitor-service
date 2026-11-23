@@ -53,23 +53,8 @@ jobs:
           HOST="${{ vars.USERNAME }}@${{ vars.SERVER }}"
           DEST="${{ vars.DEPLOY_PATH }}"
 
-          ssh "$HOST" "mkdir -p '$DEST/data'"
-
           rsync -avz target/release/monitor-service "$HOST:$DEST/monitor-service"
-          rsync -avz deploy/monitor-service.service "$HOST:$DEST/monitor-service.service"
-          rsync -avz deploy/config.toml.example "$HOST:$DEST/config.toml.example"
-
-          ssh "$HOST" bash -s <<REMOTE
-          set -euo pipefail
-          cd "$DEST"
-          if [ ! -f config.toml ]; then
-            cp config.toml.example config.toml
-          fi
-          chmod +x monitor-service
-          REMOTE
+          ssh "$HOST" "chmod +x '$DEST/monitor-service'"
 
           printf '%s\n' "$SUDO_PASSWORD" | ssh "$HOST" \
-            "sudo -S -p '' cp '$DEST/monitor-service.service' /etc/systemd/system/monitor-service.service \
-            && sudo -S -p '' systemctl daemon-reload \
-            && sudo -S -p '' systemctl enable --now monitor-service \
-            && sudo -S -p '' systemctl restart monitor-service"
+            "sudo -S -p '' systemctl restart monitor-service"
