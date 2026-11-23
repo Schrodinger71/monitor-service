@@ -17,6 +17,8 @@ struct MonitorBody {
     target: String,
     #[serde(default)]
     keyword: Option<String>,
+    #[serde(default)]
+    insecure_tls: bool,
     #[serde(default = "default_interval")]
     interval_secs: i64,
 }
@@ -28,6 +30,7 @@ impl MonitorBody {
             kind: &self.kind,
             target: &self.target,
             keyword: self.keyword.as_deref(),
+            insecure_tls: self.insecure_tls,
             interval_secs: self.interval_secs,
         }
     }

@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS recipients (
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     created_at INTEGER NOT NULL
 );
+", "
+ALTER TABLE monitors ADD COLUMN insecure_tls INTEGER NOT NULL DEFAULT 0;
 "];
 
 const DAY: i64 = 86_400;
@@ -75,6 +77,7 @@ SELECT
     m.kind AS kind,
     m.target AS target,
     m.keyword AS keyword,
+    m.insecure_tls AS insecure_tls,
     m.interval_secs AS interval_secs,
     m.enabled AS enabled,
     s.is_down AS is_down,
@@ -98,6 +101,7 @@ pub struct Job {
     pub kind: Kind,
     pub target: String,
     pub keyword: Option<String>,
+    pub insecure_tls: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -115,6 +119,7 @@ pub struct MonitorView {
     pub kind: String,
     pub target: String,
     pub keyword: Option<String>,
+    pub insecure_tls: bool,
     pub interval_secs: i64,
     pub enabled: bool,
     pub status: &'static str,
@@ -205,13 +210,14 @@ pub fn now() -> i64 {
 
 pub fn insert(conn: &Connection, spec: &Spec) -> Result<i64, Error> {
     conn.execute(
-        "INSERT INTO monitors (name, kind, target, keyword, interval_secs, enabled, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)",
+        "INSERT INTO monitors (name, kind, target, keyword, insecure_tls, interval_secs, enabled, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)",
         params![
             spec.name,
             spec.kind.as_str(),
             spec.target,
             spec.keyword,
+            spec.insecure_tls as i64,
             spec.interval_secs,
             now()
         ],
@@ -222,13 +228,14 @@ pub fn insert(conn: &Connection, spec: &Spec) -> Result<i64, Error> {
 pub fn update(conn: &Connection, id: i64, spec: &Spec) -> Result<bool, Error> {
     let changed = conn.execute(
         "UPDATE monitors
-         SET name = ?1, kind = ?2, target = ?3, keyword = ?4, interval_secs = ?5
-         WHERE id = ?6",
+         SET name = ?1, kind = ?2, target = ?3, keyword = ?4, insecure_tls = ?5, interval_secs = ?6
+         WHERE id = ?7",
         params![
             spec.name,
             spec.kind.as_str(),
             spec.target,
             spec.keyword,
+            spec.insecure_tls as i64,
             spec.interval_secs,
             id
         ],
@@ -274,7 +281,7 @@ pub fn get(conn: &Connection, id: i64, now: i64) -> Result<Option<MonitorView>, 
 pub fn job(conn: &Connection, id: i64) -> Result<Option<Job>, Error> {
     let row = conn
         .query_row(
-            "SELECT id, name, kind, target, keyword FROM monitors WHERE id = ?1",
+            "SELECT id, name, kind, target, keyword, insecure_tls FROM monitors WHERE id = ?1",
             [id],
             |row| {
                 Ok((
@@ -283,11 +290,12 @@ pub fn job(conn: &Connection, id: i64) -> Result<Option<Job>, Error> {
                     row.get::<_, String>(2)?,
                     row.get::<_, String>(3)?,
                     row.get::<_, Option<String>>(4)?,
+                    row.get::<_, i64>(5)? != 0,
                 ))
             },
         )
         .optional()?;
-    let Some((id, name, kind, target, keyword)) = row else {
+    let Some((id, name, kind, target, keyword, insecure_tls)) = row else {
         return Ok(None);
     };
     let kind =
@@ -298,6 +306,7 @@ pub fn job(conn: &Connection, id: i64) -> Result<Option<Job>, Error> {
         kind,
         target,
         keyword,
+        insecure_tls,
     }))
 }
 
@@ -574,6 +583,7 @@ fn row_to_view(row: &rusqlite::Row<'_>) -> rusqlite::Result<MonitorView> {
         kind: row.get("kind")?,
         target: row.get("target")?,
         keyword: row.get("keyword")?,
+        insecure_tls: row.get::<_, i64>("insecure_tls")? != 0,
         interval_secs: row.get("interval_secs")?,
         enabled: row.get::<_, i64>("enabled")? != 0,
         status,
@@ -625,7 +635,7 @@ mod tests {
     #[test]
     fn records_status_events_and_deletes_with_history() {
         let conn = memory();
-        let spec = parse_spec("сайт", "http", "https://example.com", None, 60).unwrap();
+        let spec = parse_spec("сайт", "http", "https://example.com", None, false, 60).unwrap();
         let id = insert(&conn, &spec).unwrap();
 
         assert_eq!(
@@ -666,13 +676,14 @@ mod tests {
     #[test]
     fn updates_monitor_keyword() {
         let conn = memory();
-        let spec = parse_spec("сайт", "http", "https://example.com", None, 60).unwrap();
+        let spec = parse_spec("сайт", "http", "https://example.com", None, false, 60).unwrap();
         let id = insert(&conn, &spec).unwrap();
         let spec = parse_spec(
             "здоровье",
             "keyword",
             "https://example.com/health",
             Some("ok"),
+            false,
             120,
         )
         .unwrap();

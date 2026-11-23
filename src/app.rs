@@ -19,6 +19,7 @@ pub struct App {
     db: Arc<Mutex<Connection>>,
     config: Arc<Config>,
     agent: Arc<ureq::Agent>,
+    insecure_agent: Arc<ureq::Agent>,
     inflight: Arc<Mutex<HashSet<i64>>>,
     permits: Arc<Semaphore>,
 }
@@ -39,6 +40,7 @@ pub struct MonitorInput<'a> {
     pub kind: &'a str,
     pub target: &'a str,
     pub keyword: Option<&'a str>,
+    pub insecure_tls: bool,
     pub interval_secs: i64,
 }
 
@@ -48,10 +50,21 @@ impl App {
             .timeout(config.timeout)
             .redirects(5)
             .build();
+        let insecure_tls = native_tls::TlsConnector::builder()
+            .danger_accept_invalid_certs(true)
+            .danger_accept_invalid_hostnames(true)
+            .build()
+            .expect("insecure tls connector");
+        let insecure_agent = ureq::AgentBuilder::new()
+            .timeout(config.timeout)
+            .redirects(5)
+            .tls_connector(Arc::new(insecure_tls))
+            .build();
         Self {
             db: Arc::new(Mutex::new(conn)),
             config: Arc::new(config),
             agent: Arc::new(agent),
+            insecure_agent: Arc::new(insecure_agent),
             inflight: Arc::new(Mutex::new(HashSet::new())),
             permits: Arc::new(Semaphore::new(4)),
         }
@@ -193,7 +206,11 @@ impl App {
             .await
             .map_err(|_| Error::Internal("семафор закрыт".into()))?;
 
-        let agent = Arc::clone(&self.agent);
+        let agent = if job.insecure_tls {
+            Arc::clone(&self.insecure_agent)
+        } else {
+            Arc::clone(&self.agent)
+        };
         let kind = job.kind;
         let target = job.target.clone();
         let keyword = job.keyword.clone();
@@ -205,11 +222,13 @@ impl App {
         .map_err(|err| Error::Internal(err.to_string()))?;
 
         let mark = if result.ok { "ok" } else { "fail" };
+        let tls = if job.insecure_tls { " insecure-tls" } else { "" };
         eprintln!(
-            "{mark} #{} {} {} {}мс {}",
+            "{mark} #{} {} {}{} {}мс {}",
             job.id,
             job.kind.as_str(),
             job.target,
+            tls,
             result.latency_ms,
             result.message
         );
@@ -266,6 +285,7 @@ fn parse(input: &MonitorInput<'_>) -> Result<check::Spec, Error> {
         input.kind,
         input.target,
         input.keyword,
+        input.insecure_tls,
         input.interval_secs,
     )
     .map_err(Error::Bad)

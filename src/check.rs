@@ -94,6 +94,7 @@ pub struct Spec {
     pub kind: Kind,
     pub target: String,
     pub keyword: Option<String>,
+    pub insecure_tls: bool,
     pub interval_secs: i64,
 }
 
@@ -102,6 +103,7 @@ pub fn parse_spec(
     kind: &str,
     target: &str,
     keyword: Option<&str>,
+    insecure_tls: bool,
     interval_secs: i64,
 ) -> Result<Spec, String> {
     let name = name.trim();
@@ -135,6 +137,10 @@ pub fn parse_spec(
         }
         _ => None,
     };
+    let insecure_tls = match kind {
+        Kind::Http | Kind::Keyword => insecure_tls,
+        _ => false,
+    };
     if !(15..=86_400).contains(&interval_secs) {
         return Err("интервал: от 15 секунд до суток".into());
     }
@@ -143,6 +149,7 @@ pub fn parse_spec(
         kind,
         target: target.to_string(),
         keyword,
+        insecure_tls,
         interval_secs,
     })
 }
@@ -446,20 +453,20 @@ mod tests {
 
     #[test]
     fn rejects_bad_targets() {
-        assert!(parse_spec("сайт", "http", "example.com", None, 60).is_err());
-        assert!(parse_spec("сайт", "http", "https://example.com", None, 60).is_ok());
-        assert!(parse_spec("порт", "tcp", "10.0.0.1", None, 60).is_err());
-        assert!(parse_spec("порт", "tcp", "10.0.0.1:443", None, 60).is_ok());
-        assert!(parse_spec("узел", "ping", "-c", None, 60).is_err());
-        assert!(parse_spec("узел", "ping", "10.0.0.1", None, 10).is_err());
-        assert!(parse_spec("узел", "ping", "10.0.0.1", None, 60).is_ok());
-        assert!(parse_spec("имя", "dns", "intranet.local", None, 60).is_ok());
-        assert!(parse_spec("имя", "dns", "bad name", None, 60).is_err());
-        assert!(parse_spec("слово", "keyword", "https://example.com", None, 60).is_err());
-        assert!(parse_spec("слово", "keyword", "https://example.com", Some("  "), 60).is_err());
-        let spec = parse_spec("слово", "keyword", "https://example.com", Some(" OK "), 60).unwrap();
+        assert!(parse_spec("сайт", "http", "example.com", None, false, 60).is_err());
+        assert!(parse_spec("сайт", "http", "https://example.com", None, false, 60).is_ok());
+        assert!(parse_spec("порт", "tcp", "10.0.0.1", None, false, 60).is_err());
+        assert!(parse_spec("порт", "tcp", "10.0.0.1:443", None, false, 60).is_ok());
+        assert!(parse_spec("узел", "ping", "-c", None, false, 60).is_err());
+        assert!(parse_spec("узел", "ping", "10.0.0.1", None, false, 10).is_err());
+        assert!(parse_spec("узел", "ping", "10.0.0.1", None, false, 60).is_ok());
+        assert!(parse_spec("имя", "dns", "intranet.local", None, false, 60).is_ok());
+        assert!(parse_spec("имя", "dns", "bad name", None, false, 60).is_err());
+        assert!(parse_spec("слово", "keyword", "https://example.com", None, false, 60).is_err());
+        assert!(parse_spec("слово", "keyword", "https://example.com", Some("  "), false, 60).is_err());
+        let spec = parse_spec("слово", "keyword", "https://example.com", Some(" OK "), false, 60).unwrap();
         assert_eq!(spec.keyword.as_deref(), Some("OK"));
-        let spec = parse_spec("сайт", "http", "https://example.com", Some("OK"), 60).unwrap();
+        let spec = parse_spec("сайт", "http", "https://example.com", Some("OK"), false, 60).unwrap();
         assert_eq!(spec.keyword, None);
     }
 
