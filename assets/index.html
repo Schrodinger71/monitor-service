@@ -232,14 +232,33 @@
     border-color: var(--line-strong);
     background: var(--panel);
   }
+  .item-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
   .item-name {
+    min-width: 0;
     font-weight: 600;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  .proto {
+    flex: none;
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
   .item-target {
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--faint);
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 11px;
@@ -431,18 +450,41 @@
   .feed { display: grid; }
   .feed-row {
     display: grid;
-    grid-template-columns: 140px 1fr;
-    gap: 12px;
+    grid-template-columns: 118px 19ch 6.25rem minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: center;
     padding: 11px 0;
     border-top: 1px solid var(--line);
     font-size: 13px;
   }
+  .feed-row.simple {
+    grid-template-columns: 118px 6.25rem minmax(0, 1fr);
+  }
   .feed-row:first-child { border-top: 0; }
-  .feed-when { color: var(--faint); font-variant-numeric: tabular-nums; }
-  .feed-body { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
-  .feed-msg { color: var(--muted); overflow-wrap: anywhere; }
-  .feed-who { font-weight: 600; }
+  .feed-when {
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .feed-who {
+    width: 19ch;
+    font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .feed-who:hover { text-decoration: underline; }
+  .feed-status {
+    width: 6.25rem;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .feed-msg {
+    color: var(--muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 
   .blank {
     padding: 48px 20px;
@@ -569,7 +611,15 @@
     .panel.grow .scroll { overflow: visible; }
     .metrics { grid-template-columns: 1fr 1fr; }
     .kinds { grid-template-columns: repeat(3, 1fr); }
-    .feed-row { grid-template-columns: 1fr; gap: 4px; }
+    .feed-row,
+    .feed-row.simple {
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+    }
+    .feed-when { grid-column: 1; }
+    .feed-status { grid-column: 2; justify-self: end; }
+    .feed-who,
+    .feed-msg { grid-column: 1 / -1; white-space: normal; }
     .top-status { display: none; }
   }
 </style>
@@ -787,6 +837,17 @@ function uptimeClass(value) {
 const statusOf = (m) => (m.enabled ? m.status : "paused");
 const toneOf = (status) => status === "pending" ? "warn" : status === "unknown" || status === "paused" ? "" : status;
 
+function protoTag(m) {
+  if (!m) return "";
+  if (m.kind === "http" || m.kind === "keyword") {
+    return String(m.target || "").startsWith("https://") ? "HTTPS" : "HTTP";
+  }
+  if (m.kind === "tcp") return "TCP";
+  if (m.kind === "ping") return "PING";
+  if (m.kind === "dns") return "DNS";
+  return (KINDS[m.kind] && KINDS[m.kind].label) || m.kind;
+}
+
 async function api(path, options = {}) {
   const init = { method: options.method || "GET" };
   if (options.json !== undefined) {
@@ -959,7 +1020,9 @@ function renderList() {
     },
       h("span", { class: `lamp ${tone}`, title: STATUS[status] }),
       h("div", null,
-        h("div", { class: "item-name" }, m.name),
+        h("div", { class: "item-head" },
+          h("div", { class: "item-name" }, m.name),
+          h("span", { class: "proto" }, protoTag(m))),
         h("div", { class: "item-target" }, m.target)),
       h("div", { class: "item-meta" },
         m.uptime_24h == null ? "—" : fmtUptime(m.uptime_24h))));
@@ -1025,12 +1088,20 @@ function feed(events, withMonitor) {
   if (!events.length) return h("p", { class: "empty-note" }, "Событий пока нет");
   const wrap = h("div", { class: "feed" });
   for (const event of events) {
-    wrap.append(h("div", { class: "feed-row" },
-      h("div", { class: "feed-when" }, fmtDate(event.at)),
-      h("div", { class: "feed-body" },
-        withMonitor ? h("a", { class: "feed-who", href: `#/m/${event.monitor_id}` }, event.monitor_name) : null,
-        h("span", { class: `chip ${toneOf(event.status)}` }, STATUS[event.status]),
-        h("span", { class: "feed-msg" }, event.message))));
+    const status = h("span", { class: `chip feed-status ${toneOf(event.status)}` }, STATUS[event.status]);
+    const msg = h("span", { class: "feed-msg", title: event.message }, event.message);
+    if (withMonitor) {
+      wrap.append(h("div", { class: "feed-row" },
+        h("div", { class: "feed-when" }, fmtDate(event.at)),
+        h("a", { class: "feed-who", href: `#/m/${event.monitor_id}`, title: event.monitor_name }, event.monitor_name),
+        status,
+        msg));
+    } else {
+      wrap.append(h("div", { class: "feed-row simple" },
+        h("div", { class: "feed-when" }, fmtDate(event.at)),
+        status,
+        msg));
+    }
   }
   return wrap;
 }
