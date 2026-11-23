@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мониторинг</title>
+<link rel="icon" id="favicon" href="data:,">
+<script>
+  try {
+    const theme = localStorage.getItem("theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  } catch {}
+</script>
+<style>
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0e14;
+    --bg-2: #0f131a;
+    --panel: #131922;
+    --panel-2: #19202b;
+    --hover: #1d2531;
+    --line: #222b38;
+    --line-2: #2c3746;
+    --text: #e6eaf0;
+    --muted: #8a95a6;
+    --faint: #5f6a7b;
+    --accent: #5b9cff;
+    --accent-ink: #08111f;
+    --up: #2fd47a;
+    --up-bg: rgba(47, 212, 122, 0.12);
+    --down: #ff5d5d;
+    --down-bg: rgba(255, 93, 93, 0.12);
+    --pending: #f5a524;
+    --pending-bg: rgba(245, 165, 36, 0.13);
+    --paused: #7b8696;
+    --paused-bg: rgba(123, 134, 150, 0.14);
+    --empty: #232c39;
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #f3f5f8;
+    --bg-2: #f7f8fa;
+    --panel: #ffffff;
+    --panel-2: #f5f7fa;
+    --hover: #eef2f6;
+    --line: #e3e7ed;
+    --line-2: #d4dae3;
+    --text: #17202b;
+    --muted: #5d6979;
+    --faint: #8b95a3;
+    --accent: #2f6fde;
+    --accent-ink: #ffffff;
+    --up: #16a35a;
+    --up-bg: rgba(22, 163, 90, 0.1);
+    --down: #e03d3d;
+    --down-bg: rgba(224, 61, 61, 0.09);
+    --pending: #d68a00;
+    --pending-bg: rgba(214, 138, 0, 0.11);
+    --paused: #7b8696;
+    --paused-bg: rgba(123, 134, 150, 0.13);
+    --empty: #e2e7ee;
+    --shadow: 0 16px 40px rgba(20, 30, 50, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; flex: none; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 60px;
+    padding: 0 24px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -0.01em; }
+  .logo {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--up), #17a2c9);
+    color: #05130b;
+  }
+  .logo svg { width: 18px; height: 18px; stroke-width: 2.6; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--panel-2);
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, filter 0.15s;
+  }
+  .btn:hover { background: var(--hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--down); }
+  .btn.danger:hover { background: var(--down-bg); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
+  .btn.danger-solid { background: var(--down); border-color: var(--down); color: #fff; }
+  .btn.small { height: 32px; padding: 0 11px; border-radius: 9px; font-size: 13px; }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 20px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+  }
+  .sidebar {
+    position: sticky;
+    top: 80px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 100px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .sidebar-head { padding: 12px; border-bottom: 1px solid var(--line); }
+  .search {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 34px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a95a6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center / 15px;
+    outline: none;
+  }
+  .search:focus,
+  .field input:focus,
+  .field select:focus,
+  .inline-form input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .list { flex: 1; overflow-y: auto; padding: 6px; }
+  .item {
+    display: block;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    transition: background 0.12s;
+  }
+  .item + .item { margin-top: 2px; }
+  .item:hover { background: var(--hover); }
+  .item.active { background: var(--panel-2); border-color: var(--line-2); }
+  .item-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .item-text { flex: 1; min-width: 0; }
+  .item-name, .item-target { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .item-name { font-weight: 600; }
+  .item-target { color: var(--faint); font-size: 12px; }
+  .item .beats { margin-top: 9px; }
+  .list-empty { padding: 32px 16px; text-align: center; color: var(--muted); }
+
+  .pill {
+    flex: none;
+    min-width: 62px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--paused-bg);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 650;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill.up { background: var(--up); color: #04140b; }
+  .pill.down { background: var(--down); color: #fff; }
+  .pill.pending { background: var(--pending); color: #1d1200; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--paused-bg);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .badge.up { background: var(--up-bg); color: var(--up); }
+  .badge.down { background: var(--down-bg); color: var(--down); }
+  .badge.pending { background: var(--pending-bg); color: var(--pending); }
+  .badge.live::before { animation: pulse 2s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .tag {
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .beats { display: flex; justify-content: flex-end; gap: 3px; height: 20px; }
+  .beat { flex: 1 1 0; min-width: 3px; max-width: 9px; border-radius: 999px; background: var(--empty); }
+  .beat.ok { background: var(--up); }
+  .beat.fail { background: var(--down); }
+  .beats.big { height: 38px; gap: 4px; }
+  .beats.big .beat { max-width: 13px; transition: transform 0.12s, filter 0.12s; }
+  .beats.big .beat:hover { transform: scaleY(1.12); filter: brightness(1.15); }
+
+  main { display: grid; align-content: start; gap: 16px; min-width: 0; }
+  .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 14px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .card-title span { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+
+  .hero { display: flex; align-items: center; gap: 18px; }
+  .hero h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .hero p { margin: 4px 0 0; color: var(--muted); }
+  .hero-icon {
+    flex: none;
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: var(--paused-bg);
+    color: var(--muted);
+  }
+  .hero-icon svg { width: 28px; height: 28px; stroke-width: 2.4; }
+  .hero.up { background: linear-gradient(115deg, var(--up-bg), var(--panel) 60%); }
+  .hero.up .hero-icon { background: var(--up-bg); color: var(--up); }
+  .hero.down { background: linear-gradient(115deg, var(--down-bg), var(--panel) 60%); }
+  .hero.down .hero-icon { background: var(--down-bg); color: var(--down); }
+  .hero.pending { background: linear-gradient(115deg, var(--pending-bg), var(--panel) 60%); }
+  .hero.pending .hero-icon { background: var(--pending-bg); color: var(--pending); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .stat-label { color: var(--muted); font-size: 12.5px; }
+  .stat-value { margin-top: 4px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat-sub { margin-top: 2px; color: var(--faint); font-size: 12px; }
+  .summary .stat-value { font-size: 30px; }
+  .stat-value.up { color: var(--up); }
+  .stat-value.down { color: var(--down); }
+  .stat-value.pending { color: var(--pending); }
+
+  .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .detail-title { min-width: 0; }
+  .detail-head h1 { margin: 10px 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .target-link { color: var(--accent); font-size: 13.5px; overflow-wrap: anywhere; }
+  .target-link:hover { text-decoration: underline; }
+  .target-plain { color: var(--muted); font: 13px ui-monospace, "JetBrains Mono", "Cascadia Mono", monospace; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .beat-block { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .beat-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-size: 12.5px; }
+  .notice {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--pending-bg);
+    color: var(--pending);
+    font-size: 13px;
+  }
+  .notice.down { background: var(--down-bg); color: var(--down); }
+
+  .chart { display: grid; grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: 210px auto; }
+  .y-axis { position: relative; }
+  .y-axis span { position: absolute; right: 10px; transform: translateY(-50%); color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .plot { position: relative; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: crosshair; }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plot .grid { stroke: var(--line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .plot .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .plot .fail { fill: var(--down); opacity: 0.3; }
+  .x-axis { grid-column: 2; display: flex; justify-content: space-between; padding-top: 6px; color: var(--faint); font-size: 11px; }
+  .hover-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-2); pointer-events: none; }
+  .hover-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--panel);
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .tooltip {
+    position: absolute;
+    top: 8px;
+    z-index: 2;
+    padding: 8px 10px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--panel-2);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .tooltip .tip-time { color: var(--muted); }
+  .tooltip .tip-value { margin-top: 2px; font-weight: 650; }
+  .tooltip .tip-fail { color: var(--down); }
+  .chart-empty { height: 210px; display: grid; place-items: center; color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; }
+  .events { width: 100%; border-collapse: collapse; }
+  .events td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .events tr:first-child td { border-top: 0; }
+  .events .when { width: 1%; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .events .st { width: 1%; }
+  .events .who { white-space: nowrap; font-weight: 600; }
+  .events .who a:hover { color: var(--accent); }
+  .events .msg { color: var(--muted); overflow-wrap: anywhere; }
+  .empty-note { margin: 4px 0; color: var(--muted); }
+
+  .empty-state { padding: 64px 24px; text-align: center; }
+  .empty-state h2 { margin: 18px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+  .empty-state p { max-width: 440px; margin: 0 auto 22px; color: var(--muted); }
+  .empty-icon {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto;
+    border-radius: 20px;
+    background: var(--up-bg);
+    color: var(--up);
+  }
+  .empty-icon svg { width: 32px; height: 32px; }
+
+  dialog {
+    width: min(540px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--line-2);
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  dialog.narrow { width: min(420px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(4, 7, 12, 0.6); backdrop-filter: blur(3px); }
+  dialog[open] { animation: pop 0.16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px 0; }
+  .dialog-head h3 { margin: 0; font-size: 17px; }
+  .dialog-body { display: grid; gap: 16px; padding: 18px 22px; }
+  .dialog-body p { margin: 0; }
+  .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 20px; }
+  .muted { color: var(--muted); }
+  .field { display: grid; gap: 6px; }
+  .field > span { color: var(--muted); font-size: 12.5px; font-weight: 550; }
+  .field input,
+  .field select,
+  .inline-form input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--bg-2);
+    outline: none;
+  }
+  .help { color: var(--faint); font-size: 12px; }
+  .form-error { color: var(--down); font-size: 13px; }
+  .form-error:empty { display: none; }
+  .kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .kind-opt { position: relative; }
+  .kind-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .kind-opt span {
+    height: 66px;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 5px;
+    border: 1px solid var(--line-2);
+    border-radius: 11px;
+    background: var(--bg-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .kind-opt span:hover { color: var(--text); }
+  .kind-opt input:checked + span {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 13%, var(--bg-2));
+    color: var(--text);
+  }
+  .kind-opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .smtp {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-2);
+  }
+  .smtp > svg { margin-top: 1px; color: var(--up); }
+  .smtp.off { border-color: color-mix(in srgb, var(--pending) 35%, var(--line)); }
+  .smtp.off > svg { color: var(--pending); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--panel-2);
+    font-size: 13px;
+  }
+  .chip button {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip button:hover { background: var(--down-bg); color: var(--down); }
+  .chip svg { width: 14px; height: 14px; }
+  .chips-empty { color: var(--faint); font-size: 13px; }
+  .inline-form { display: flex; gap: 8px; }
+
+  .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 8px; }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 240px;
+    max-width: 400px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--panel-2);
+    box-shadow: var(--shadow);
+    font-size: 13.5px;
+    animation: toast-in 0.2s ease-out;
+  }
+  .toast::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+  .toast.err::before { background: var(--down); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (max-width: 920px) {
+    .topbar { padding: 0 14px; }
+    .layout { grid-template-columns: 1fr; padding: 14px; }
+    .sidebar { position: static; height: auto; max-height: 380px; }
+    .kinds { grid-template-columns: repeat(3, 1fr); }
+    #overall { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/">
+    <span class="logo" data-icon="ping"></span>
+    <span>Мониторинг</span>
+  </a>
+  <div id="overall"></div>
+  <div class="top-actions">
+    <button type="button" class="btn primary" id="add-btn" data-icon="plus">Добавить</button>
+    <button type="button" class="icon-btn" id="settings-btn" title="Уведомления" aria-label="Уведомления" data-icon="bell"></button>
+    <button type="button" class="icon-btn" id="theme-btn"></button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <input class="search" id="search" type="search" placeholder="Поиск" aria-label="Поиск проверок">
+    </div>
+    <nav class="list" id="list"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<dialog id="monitor-dialog">
+  <form id="monitor-form" novalidate>
+    <div class="dialog-head">
+      <h3 id="monitor-title">Новая проверка</h3>
+      <button type="button" class="icon-btn" data-close aria-label="Закрыть" data-icon="x"></button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <span>Тип проверки</span>
+        <div class="kinds" id="kinds"></div>
+      </div>
+      <label class="field">
+        <span id="target-label">Адрес</span>
+        <input name="target" autocomplete="off" spellcheck="false" required>
+        <small class="help" id="kind-help"></small>
+      </label>
+      <label class="field" id="keyword-field">
+        <span>Ключевое слово</span>
+        <input name="keyword" maxlength="200" placeholder="OK" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Название</span>
+        <input name="title" maxlength="80" placeholder="Если пусто — возьмётся из адреса" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Как часто проверять</span>
+        <select name="interval"></select>
+      </label>
+      <p class="form-error" id="monitor-error" role="alert"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close>Отмена</button>
+      <button type="submit" class="btn primary" id="monitor-submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings-dialog">
+  <div class="dialog-head">
+    <h3>Уведомления</h3>
+    <button type="button" class="icon-btn" data-close aria-label="Закрыть" data-icon="x"></button>
+  </div>
+  <div class="dialog-body">
+    <div class="smtp" id="smtp-status"></div>
+    <div class="field">
+      <span>Получатели</span>
+      <div class="chips" id="recipients"></div>
+    </div>
+    <form class="inline-form" id="recipient-form" novalidate>
+      <input type="email" name="email" placeholder="admin@example.com" autocomplete="off" aria-label="Почта получателя">
+      <button type="submit" class="btn" data-icon="plus">Добавить</button>
+    </form>
+    <p class="help" id="threshold-note"></p>
+    <p class="form-error" id="settings-error" role="alert"></p>
+  </div>
+  <div class="dialog-foot">
+    <button type="button" class="btn" id="test-mail" data-icon="mail">Тестовое письмо</button>
+    <button type="button" class="btn primary" data-close>Готово</button>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" class="narrow">
+  <form method="dialog">
+    <div class="dialog-head"><h3 id="confirm-title"></h3></div>
+    <div class="dialog-body"><p class="muted" id="confirm-text"></p></div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel">Отмена</button>
+      <button class="btn danger-solid" value="ok" id="confirm-ok">Удалить</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  keyword: '<path d="M4 6h16M4 12h8M4 18h6"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/>',
+  plug: '<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/>',
+  ping: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  dns: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alert: '<path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+
+const KINDS = {
+  http: { label: "HTTP", icon: "globe", target: "Адрес сайта", placeholder: "https://example.com", help: "Работает, если сайт отвечает кодом 200–399. Редиректы проходятся." },
+  keyword: { label: "Слово", icon: "keyword", target: "Адрес страницы", placeholder: "https://example.com/health", help: "Работает, если страница отвечает 200–399 и содержит слово (регистр важен)." },
+  tcp: { label: "TCP-порт", icon: "plug", target: "Хост и порт", placeholder: "10.0.0.5:5432", help: "Работает, если порт принимает соединение." },
+  ping: { label: "Ping", icon: "ping", target: "Хост", placeholder: "10.0.0.1", help: "Один ICMP-запрос через системную команду ping." },
+  dns: { label: "DNS", icon: "dns", target: "Имя", placeholder: "intranet.local", help: "Работает, если имя разрешается в адрес." },
+};
+const STATUS = { up: "Работает", down: "Не работает", pending: "Сбой", unknown: "Ожидание", paused: "Пауза" };
+const ORDER = { down: 0, pending: 1, unknown: 2, up: 3, paused: 4 };
+const INTERVALS = [15, 30, 60, 120, 300, 600, 1800, 3600];
+const FAVICON = { up: "#2fd47a", down: "#ff5d5d", pending: "#f5a524", idle: "#7b8696" };
+
+const state = {
+  monitors: [],
+  threshold: 2,
+  loaded: false,
+  offline: false,
+  selected: null,
+  stats: null,
+  statsFor: null,
+  events: [],
+  settings: null,
+  search: "",
+  keys: {},
+};
+
+const $ = (selector) => document.querySelector(selector);
+const main = $("#main");
+const monitorDialog = $("#monitor-dialog");
+const monitorForm = $("#monitor-form");
+const fields = monitorForm.elements;
+const settingsDialog = $("#settings-dialog");
+let editing = null;
+
+function h(tag, props, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value == null || value === false) continue;
+    if (key === "class") el.className = value;
+    else if (key === "dataset") Object.assign(el.dataset, value);
+    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child == null || child === false) continue;
+    el.append(child instanceof Node ? child : String(child));
+  }
+  return el;
+}
+
+function icon(name) {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+const dateFmt = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const fmtDate = (ts) => dateFmt.format(new Date(ts * 1000));
+const fmtTime = (ts) => timeFmt.format(new Date(ts * 1000));
+
+function fmtMs(ms) {
+  if (ms == null) return "—";
+  if (ms >= 1000) return (ms / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " с";
+  return Math.round(ms) + " мс";
+}
+
+function fmtUptime(value) {
+  if (value == null) return "—";
+  return (Math.floor(value * 100) / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + "%";
+}
+
+function fmtInterval(secs) {
+  if (secs < 60) return secs + " с";
+  if (secs < 3600) return (secs / 60).toLocaleString("ru-RU") + " мин";
+  return (secs / 3600).toLocaleString("ru-RU") + " ч";
+}
+
+function ago(ts) {
+  const secs = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  if (secs < 5) return "только что";
+  if (secs < 60) return secs + " с назад";
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return mins + " мин назад";
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours + " ч назад";
+  return Math.floor(hours / 24) + " дн назад";
+}
+
+function plural(n, one, few, many) {
+  const tens = Math.abs(n) % 100;
+  const ones = tens % 10;
+  if (tens > 10 && tens < 20) return many;
+  if (ones === 1) return one;
+  if (ones >= 2 && ones <= 4) return few;
+  return many;
+}
+
+function uptimeClass(value) {
+  if (value == null) return "";
+  if (value >= 99) return "up";
+  if (value >= 95) return "pending";
+  return "down";
+}
+
+const statusOf = (monitor) => (monitor.enabled ? monitor.status : "paused");
+
+async function api(path, options = {}) {
+  const init = { method: options.method || "GET" };
+  if (options.json !== undefined) {
+    init.body = JSON.stringify(options.json);
+    init.headers = { "Content-Type": "application/json" };
+  }
+  const res = await fetch(path, init);
+  if (res.status === 204) return null;
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = { error: text }; }
+  }
+  if (!res.ok) throw new Error((data && data.error) || res.statusText);
+  return data;
+}
+
+function toast(message, isError = false) {
+  const el = h("div", { class: "toast" + (isError ? " err" : ""), role: isError ? "alert" : "status" }, message);
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), isError ? 6000 : 3500);
+}
+
+function changed(name, value) {
+  const key = JSON.stringify(value);
+  if (state.keys[name] === key) return false;
+  state.keys[name] = key;
+  return true;
+}
+
+async function refresh(force = false) {
+  try {
+    const data = await api("/api/monitors");
+    state.monitors = data.monitors;
+    state.threshold = data.fail_threshold;
+    state.loaded = true;
+    const monitorsChanged = changed("monitors", data);
+    const wasOffline = state.offline;
+    state.offline = false;
+
+    if (state.selected != null && !state.monitors.some((m) => m.id === state.selected)) {
+      location.hash = "#/";
+      return;
+    }
+
+    let mainChanged = false;
+    const selected = state.selected;
+    if (selected != null) {
+      const stats = await api(`/api/monitors/${selected}/stats`);
+      if (state.selected !== selected) return;
+      state.stats = stats;
+      state.statsFor = selected;
+      mainChanged = changed("stats", stats);
+    } else {
+      const events = await api("/api/events");
+      state.events = events.events;
+      mainChanged = changed("events", events);
+    }
+
+    if (monitorsChanged || wasOffline || force) {
+      renderSidebar();
+      renderOverall();
+    }
+    if (monitorsChanged || mainChanged || wasOffline || force) renderMain();
+  } catch (err) {
+    if (!state.offline) {
+      state.offline = true;
+      renderOverall();
+    }
+  }
+}
+
+function route() {
+  const match = location.hash.match(/^#\/m\/(\d+)$/);
+  state.selected = match ? Number(match[1]) : null;
+  if (state.statsFor !== state.selected) {
+    state.stats = null;
+    state.keys.stats = null;
+  }
+  renderSidebar();
+  renderMain();
+  window.scrollTo({ top: 0 });
+  refresh(true);
+}
+
+function counts() {
+  const result = { up: 0, down: 0, pending: 0, unknown: 0, paused: 0 };
+  for (const monitor of state.monitors) result[statusOf(monitor)]++;
+  return result;
+}
+
+function setFavicon(color) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="${color}"/><path d="M5 16h5l3-8 6 16 3-8h5" fill="none" stroke="#0b0e14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  $("#favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+function renderOverall() {
+  const el = $("#overall");
+  el.replaceChildren();
+  const c = counts();
+  if (state.offline) {
+    el.append(h("span", { class: "badge down" }, "Нет связи с сервисом"));
+    setFavicon(FAVICON.idle);
+    return;
+  }
+  document.title = (c.down ? `(${c.down}) ` : "") + "Мониторинг";
+  if (!state.monitors.length) {
+    setFavicon(FAVICON.up);
+    return;
+  }
+  if (c.down) {
+    el.append(h("span", { class: "badge down live" }, `Не работают: ${c.down}`));
+    setFavicon(FAVICON.down);
+  } else if (c.pending) {
+    el.append(h("span", { class: "badge pending live" }, `Сбои: ${c.pending}`));
+    setFavicon(FAVICON.pending);
+  } else if (c.up) {
+    el.append(h("span", { class: "badge up live" }, "Всё работает"));
+    setFavicon(FAVICON.up);
+  } else {
+    el.append(h("span", { class: "badge" }, "Нет данных"));
+    setFavicon(FAVICON.idle);
+  }
+}
+
+function beats(list, slots, big) {
+  const wrap = h("div", { class: "beats" + (big ? " big" : "") });
+  const shown = list.slice(-slots);
+  for (let i = shown.length; i < slots; i++) wrap.append(h("span", { class: "beat" }));
+  for (const beat of shown) {
+    const value = beat.ok ? fmtMs(beat.latency_ms) : "сбой";
+    wrap.append(h("span", {
+      class: "beat " + (beat.ok ? "ok" : "fail"),
+      title: `${fmtDate(beat.checked_at)} · ${value} · ${beat.message}`,
+    }));
+  }
+  return wrap;
+}
+
+function renderSidebar() {
+  const list = $("#list");
+  list.replaceChildren();
+  if (!state.loaded) {
+    list.append(h("div", { class: "list-empty" }, "Загрузка…"));
+    return;
+  }
+  if (!state.monitors.length) {
+    list.append(h("div", { class: "list-empty" }, "Проверок пока нет"));
+    return;
+  }
+  const query = state.search.trim().toLowerCase();
+  const items = state.monitors
+    .filter((m) => !query || m.name.toLowerCase().includes(query) || m.target.toLowerCase().includes(query))
+    .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)] || a.name.localeCompare(b.name, "ru"));
+  if (!items.length) {
+    list.append(h("div", { class: "list-empty" }, "Ничего не найдено"));
+    return;
+  }
+  for (const m of items) {
+    const status = statusOf(m);
+    list.append(h("a", {
+      class: "item" + (m.id === state.selected ? " active" : ""),
+      href: `#/m/${m.id}`,
+      "aria-current": m.id === state.selected ? "page" : null,
+    },
+      h("div", { class: "item-top" },
+        h("span", { class: `pill ${status}`, title: `${STATUS[status]} · аптайм за 24 часа` }, fmtUptime(m.uptime_24h)),
+        h("div", { class: "item-text" },
+          h("div", { class: "item-name" }, m.name),
+          h("div", { class: "item-target" }, m.target))),
+      beats(m.beats, 28, false)));
+  }
+}
+
+function renderMain() {
+  main.replaceChildren();
+  if (!state.loaded) {
+    main.append(h("div", { class: "card chart-empty" }, "Загрузка…"));
+    return;
+  }
+  if (state.selected == null) {
+    renderDashboard();
+    return;
+  }
+  const monitor = state.monitors.find((m) => m.id === state.selected);
+  if (monitor) renderDetail(monitor);
+}
+
+function stat(label, value, sub, cls) {
+  return h("div", { class: "stat" },
+    h("div", { class: "stat-label" }, label),
+    h("div", { class: "stat-value " + (cls || "") }, value),
+    sub ? h("div", { class: "stat-sub" }, sub) : null);
+}
+
+function renderDashboard() {
+  if (!state.monitors.length) {
+    main.append(h("div", { class: "card empty-state" },
+      h("div", { class: "empty-icon" }, icon("ping")),
+      h("h2", null, "Добавь первую проверку"),
+      h("p", null, "Сайт по HTTP, страница с ключевым словом, TCP-порт, ping или DNS-имя во внутренней сети."),
+      h("button", { type: "button", class: "btn primary", onclick: () => openMonitorDialog() }, icon("plus"), "Добавить проверку")));
+    return;
+  }
+  const c = counts();
+  const measured = state.monitors.filter((m) => m.enabled && m.uptime_24h != null);
+  const avgUptime = measured.length ? measured.reduce((sum, m) => sum + m.uptime_24h, 0) / measured.length : null;
+  let tone = "", title = "Ждём первых проверок", heroIcon = "clock";
+  if (c.down) { tone = "down"; title = c.down === 1 ? "Один сервис недоступен" : `Недоступно сервисов: ${c.down}`; heroIcon = "alert"; }
+  else if (c.pending) { tone = "pending"; title = "Есть сбои, ждём повторной проверки"; heroIcon = "alert"; }
+  else if (c.up) { tone = "up"; title = "Все системы работают"; heroIcon = "check"; }
+  const total = state.monitors.length;
+
+  main.append(
+    h("div", { class: `card hero ${tone}` },
+      h("div", { class: "hero-icon" }, icon(heroIcon)),
+      h("div", null,
+        h("h1", null, title),
+        h("p", null, `${total} ${plural(total, "проверка", "проверки", "проверок")} · обновлено `,
+          h("span", { dataset: { ago: Math.floor(Date.now() / 1000) } }, "только что")))),
+    h("div", { class: "stats summary" },
+      stat("Работают", c.up, null, c.up ? "up" : ""),
+      stat("Сбой", c.pending, null, c.pending ? "pending" : ""),
+      stat("Не работают", c.down, null, c.down ? "down" : ""),
+      stat("На паузе", c.paused),
+      stat("Аптайм за 24 ч", fmtUptime(avgUptime), null, uptimeClass(avgUptime))),
+    h("div", { class: "card" },
+      h("h2", { class: "card-title" }, "Последние события", h("span", null, "смена статуса")),
+      eventsTable(state.events, true)));
+}
+
+function eventsTable(events, withMonitor) {
+  if (!events.length) return h("p", { class: "empty-note" }, "Событий пока нет");
+  const table = h("table", { class: "events" });
+  for (const event of events) {
+    table.append(h("tr", null,
+      h("td", { class: "when" }, fmtDate(event.at)),
+      withMonitor ? h("td", { class: "who" }, h("a", { href: `#/m/${event.monitor_id}` }, event.monitor_name)) : null,
+      h("td", { class: "st" }, h("span", { class: `badge ${event.status}` }, STATUS[event.status])),
+      h("td", { class: "msg" }, event.message)));
+  }
+  return h("div", { class: "table-wrap" }, table);
+}
+
+function renderDetail(m) {
+  const status = statusOf(m);
+  const kind = KINDS[m.kind] || { label: m.kind };
+  const stats = state.statsFor === m.id ? state.stats : null;
+  const isUrl = m.kind === "http" || m.kind === "keyword";
+  const live = status === "up" || status === "down" || status === "pending";
+
+  let notice = null;
+  if (status === "pending") {
+    notice = h("div", { class: "notice" },
+      `Сбоев подряд: ${m.consecutive_failures} из ${state.threshold}. Письмо уйдёт, если сбой повторится.`);
+  } else if (status === "down") {
+    notice = h("div", { class: "notice down" },
+      `Не работает уже ${m.consecutive_failures} ${plural(m.consecutive_failures, "проверку", "проверки", "проверок")} подряд. Получатели уведомлены.`);
+  }
+
+  main.append(
+    h("div", { class: "card" },
+      h("div", { class: "detail-head" },
+        h("div", { class: "detail-title" },
+          h("div", { class: "meta" },
+            h("span", { class: `badge ${status}${live ? " live" : ""}` }, STATUS[status]),
+            h("span", { class: "tag" }, kind.label),
+            m.keyword ? h("span", { class: "tag" }, `«${m.keyword}»`) : null),
+          h("h1", null, m.name),
+          isUrl
+            ? h("a", { class: "target-link", href: m.target, target: "_blank", rel: "noopener noreferrer" }, m.target)
+            : h("span", { class: "target-plain" }, m.target)),
+        h("div", { class: "actions" },
+          h("button", {
+            type: "button",
+            class: "btn small",
+            onclick: (ev) => act(ev, () => api(`/api/monitors/${m.id}/check`, { method: "POST" }), "Проверка выполнена"),
+          }, icon("refresh"), "Проверить"),
+          h("button", {
+            type: "button",
+            class: "btn small",
+            onclick: (ev) => act(ev, () => api(`/api/monitors/${m.id}`, { method: "PATCH", json: { enabled: !m.enabled } }),
+              m.enabled ? "Проверка на паузе" : "Проверка включена"),
+          }, icon(m.enabled ? "pause" : "play"), m.enabled ? "Пауза" : "Включить"),
+          h("button", { type: "button", class: "btn small", onclick: () => openMonitorDialog(m) }, icon("edit"), "Изменить"),
+          h("button", { type: "button", class: "btn small danger", onclick: () => removeMonitor(m) }, icon("trash"), "Удалить"))),
+      h("div", { class: "beat-block" },
+        beats(m.beats, 50, true),
+        h("div", { class: "beat-foot" },
+          h("span", null, m.checked_at
+            ? ["Последняя проверка ", h("span", { dataset: { ago: m.checked_at } }, ago(m.checked_at)), m.message ? ` · ${m.message}` : ""]
+            : "Проверок ещё не было"),
+          h("span", null, m.enabled ? `Проверка каждые ${fmtInterval(m.interval_secs)}` : "На паузе")),
+        notice)),
+    h("div", { class: "stats" },
+      stat("Ответ", fmtMs(m.latency_ms), "последняя проверка"),
+      stat("Средний ответ", fmtMs(m.avg_latency_24h), "за 24 часа"),
+      stat("Аптайм", fmtUptime(m.uptime_24h), "за 24 часа", uptimeClass(m.uptime_24h)),
+      stat("Аптайм", stats ? fmtUptime(stats.uptime_7d) : "…", "за 7 дней", stats ? uptimeClass(stats.uptime_7d) : "")),
+    h("div", { class: "card" },
+      h("h2", { class: "card-title" }, "Время ответа", h("span", null, "последние 24 часа")),
+      stats ? chart(stats.points) : h("div", { class: "chart-empty" }, "Загрузка…")),
+    h("div", { class: "card" },
+      h("h2", { class: "card-title" }, "События", h("span", null, "смена статуса")),
+      stats ? eventsTable(stats.events, false) : h("p", { class: "empty-note" }, "Загрузка…")));
+}
+
+function niceMax(value) {
+  if (value <= 0) return 10;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const n = value / power;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * power;
+}
+
+function chart(points) {
+  if (!points.length) return h("div", { class: "chart-empty" }, "Данных пока нет");
+  const end = points[points.length - 1].t;
+  const span = Math.max(end - points[0].t, 60);
+  const start = end - span;
+  const latencies = points.filter((p) => p.latency_ms != null).map((p) => p.latency_ms);
+  const max = niceMax(latencies.length ? Math.max(...latencies) : 0);
+  const X = (t) => ((t - start) / span) * 1000;
+  const Y = (v) => 200 - (v / max) * 188;
+
+  const segments = [];
+  let current = [];
+  for (const p of points) {
+    if (p.latency_ms == null) {
+      if (current.length) segments.push(current);
+      current = [];
+    } else {
+      current.push(p);
+    }
+  }
+  if (current.length) segments.push(current);
+
+  let line = "";
+  let area = "";
+  for (const seg of segments) {
+    const coords = seg.map((p) => [X(p.t).toFixed(1), Y(p.latency_ms).toFixed(1)]);
+    if (coords.length === 1) {
+      const [x, y] = coords[0];
+      line += `M${x - 3},${y}L${+x + 3},${y}`;
+      continue;
+    }
+    line += coords.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join("");
+    area += `M${coords[0][0]},200` + coords.map(([x, y]) => `L${x},${y}`).join("") + `L${coords[coords.length - 1][0]},200Z`;
+  }
+  const failWidth = Math.max(1000 / points.length, 3);
+  const fails = points
+    .filter((p) => !p.ok)
+    .map((p) => `<rect class="fail" x="${(X(p.t) - failWidth / 2).toFixed(1)}" y="0" width="${failWidth.toFixed(1)}" height="200"/>`)
+    .join("");
+
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 1000 200");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = `
+    <defs><linearGradient id="latency-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--accent);stop-opacity:.32"/>
+      <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/>
+    </linearGradient></defs>
+    <line class="grid" x1="0" x2="1000" y1="${Y(max)}" y2="${Y(max)}"/>
+    <line class="grid" x1="0" x2="1000" y1="${Y(max / 2)}" y2="${Y(max / 2)}"/>
+    ${fails}
+    <path d="${area}" fill="url(#latency-fill)"/>
+    <path class="line" d="${line}"/>`;
+
+  const hoverLine = h("div", { class: "hover-line", hidden: true });
+  const hoverDot = h("div", { class: "hover-dot", hidden: true });
+  const tip = h("div", { class: "tooltip", hidden: true });
+  const plot = h("div", { class: "plot" }, svg, hoverLine, hoverDot, tip);
+
+  plot.addEventListener("mousemove", (ev) => {
+    const rect = plot.getBoundingClientRect();
+    const fx = Math.min(Math.max((ev.clientX - rect.left) / rect.width, 0), 1);
+    const t = start + fx * span;
+    let best = points[0];
+    for (const p of points) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const px = (X(best.t) / 1000) * rect.width;
+    hoverLine.hidden = false;
+    hoverLine.style.left = px + "px";
+    hoverDot.hidden = best.latency_ms == null;
+    if (best.latency_ms != null) {
+      hoverDot.style.left = px + "px";
+      hoverDot.style.top = (Y(best.latency_ms) / 200) * rect.height + "px";
+    }
+    let value;
+    if (best.ok) value = fmtMs(best.latency_ms);
+    else if (best.latency_ms != null) value = h("span", null, h("span", { class: "tip-fail" }, "были сбои"), " · ", fmtMs(best.latency_ms));
+    else value = h("span", { class: "tip-fail" }, "сбой");
+    tip.replaceChildren(h("div", { class: "tip-time" }, fmtDate(best.t)), h("div", { class: "tip-value" }, value));
+    tip.hidden = false;
+    const width = tip.offsetWidth;
+    tip.style.left = (px + 12 + width > rect.width ? Math.max(px - width - 12, 0) : px + 12) + "px";
+  });
+  plot.addEventListener("mouseleave", () => {
+    hoverLine.hidden = hoverDot.hidden = tip.hidden = true;
+  });
+
+  const yAxis = h("div", { class: "y-axis" },
+    [max, max / 2, 0].map((v) => h("span", { style: `top:${(Y(v) / 200) * 100}%` }, fmtMs(v))));
+  const xAxis = h("div", { class: "x-axis" },
+    h("span", null, fmtTime(start)),
+    h("span", null, fmtTime(start + span / 2)),
+    h("span", null, fmtTime(end)));
+  return h("div", { class: "chart" }, yAxis, plot, xAxis);
+}
+
+async function act(ev, fn, successText) {
+  const button = ev.currentTarget;
+  button.disabled = true;
+  try {
+    await fn();
+    if (successText) toast(successText);
+    await refresh(true);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function confirmDialog(title, text, okLabel) {
+  const dialog = $("#confirm-dialog");
+  $("#confirm-title").textContent = title;
+  $("#confirm-text").textContent = text;
+  $("#confirm-ok").textContent = okLabel;
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true });
+  });
+}
+
+async function removeMonitor(m) {
+  const ok = await confirmDialog("Удалить проверку?", `«${m.name}» и вся её история будут удалены.`, "Удалить");
+  if (!ok) return;
+  try {
+    await api(`/api/monitors/${m.id}`, { method: "DELETE" });
+    toast("Проверка удалена");
+    location.hash = "#/";
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function fillIntervals(selected) {
+  const values = INTERVALS.includes(selected) ? INTERVALS : [...INTERVALS, selected].sort((a, b) => a - b);
+  fields.interval.replaceChildren(...values.map((secs) =>
+    h("option", { value: secs, selected: secs === selected }, `Каждые ${fmtInterval(secs)}`)));
+}
+
+function selectedKind() {
+  return monitorForm.querySelector("input[name=kind]:checked").value;
+}
+
+function syncKind() {
+  const kind = KINDS[selectedKind()];
+  $("#target-label").textContent = kind.target;
+  fields.target.placeholder = kind.placeholder;
+  $("#kind-help").textContent = kind.help;
+  $("#keyword-field").hidden = selectedKind() !== "keyword";
+}
+
+function openMonitorDialog(monitor) {
+  editing = monitor || null;
+  monitorForm.reset();
+  $("#monitor-error").textContent = "";
+  $("#monitor-title").textContent = editing ? "Изменить проверку" : "Новая проверка";
+  $("#monitor-submit").textContent = editing ? "Сохранить" : "Добавить";
+  monitorForm.querySelector(`input[name=kind][value="${editing ? editing.kind : "http"}"]`).checked = true;
+  fields.target.value = editing ? editing.target : "";
+  fields.keyword.value = editing && editing.keyword ? editing.keyword : "";
+  fields.title.value = editing ? editing.name : "";
+  fillIntervals(editing ? editing.interval_secs : 60);
+  syncKind();
+  monitorDialog.showModal();
+  fields.target.focus();
+}
+
+function defaultName(target) {
+  const value = target.trim();
+  try {
+    return new URL(value).hostname || value;
+  } catch {
+    return value;
+  }
+}
+
+monitorForm.addEventListener("change", (ev) => {
+  if (ev.target.name === "kind") syncKind();
+});
+
+monitorForm.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const kind = selectedKind();
+  const body = {
+    name: fields.title.value.trim() || defaultName(fields.target.value),
+    kind,
+    target: fields.target.value.trim(),
+    keyword: kind === "keyword" ? fields.keyword.value : null,
+    interval_secs: Number(fields.interval.value),
+  };
+  const submit = $("#monitor-submit");
+  const label = submit.textContent;
+  submit.disabled = true;
+  submit.textContent = "Проверяю…";
+  try {
+    const saved = editing
+      ? await api(`/api/monitors/${editing.id}`, { method: "PUT", json: body })
+      : await api("/api/monitors", { method: "POST", json: body });
+    monitorDialog.close();
+    toast(editing ? "Изменения сохранены" : "Проверка добавлена");
+    if (location.hash === `#/m/${saved.id}`) refresh(true);
+    else location.hash = `#/m/${saved.id}`;
+  } catch (err) {
+    $("#monitor-error").textContent = err.message;
+  } finally {
+    submit.disabled = false;
+    submit.textContent = label;
+  }
+});
+
+async function openSettings() {
+  $("#settings-error").textContent = "";
+  try {
+    state.settings = await api("/api/settings");
+  } catch (err) {
+    toast(err.message, true);
+    return;
+  }
+  renderSettings();
+  settingsDialog.showModal();
+}
+
+function renderSettings() {
+  const s = state.settings;
+  const smtp = $("#smtp-status");
+  smtp.className = "smtp" + (s.smtp_enabled ? "" : " off");
+  smtp.replaceChildren(icon("mail"), s.smtp_enabled
+    ? h("div", null, h("strong", null, "SMTP включён"), h("div", { class: "help" }, `${s.smtp_host}:${s.smtp_port} · ${s.smtp_security === "none" ? "без шифрования" : s.smtp_security.toUpperCase()} · отправитель ${s.smtp_from}`))
+    : h("div", null, h("strong", null, "SMTP выключен"), h("div", { class: "help" }, "Заполни секцию [smtp] в config.toml, поставь enabled = true и перезапусти сервис. Получателей можно добавить уже сейчас.")));
+
+  const list = $("#recipients");
+  list.replaceChildren();
+  if (!s.recipients.length) list.append(h("span", { class: "chips-empty" }, "Получателей пока нет"));
+  for (const recipient of s.recipients) {
+    list.append(h("span", { class: "chip" }, recipient.email,
+      h("button", { type: "button", title: "Убрать", "aria-label": `Убрать ${recipient.email}`, onclick: () => removeRecipient(recipient) }, icon("x"))));
+  }
+  const n = s.fail_threshold;
+  $("#threshold-note").textContent =
+    `Письмо уходит всем получателям после ${n} ${plural(n, "сбоя", "сбоев", "сбоев")} подряд и когда сервис снова доступен.`;
+  $("#test-mail").disabled = !s.smtp_enabled || !s.recipients.length;
+}
+
+async function reloadSettings() {
+  state.settings = await api("/api/settings");
+  renderSettings();
+}
+
+async function removeRecipient(recipient) {
+  $("#settings-error").textContent = "";
+  try {
+    await api(`/api/recipients/${recipient.id}`, { method: "DELETE" });
+    await reloadSettings();
+  } catch (err) {
+    $("#settings-error").textContent = err.message;
+  }
+}
+
+$("#recipient-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const input = ev.currentTarget.elements.email;
+  $("#settings-error").textContent = "";
+  if (!input.value.trim()) return;
+  try {
+    await api("/api/recipients", { method: "POST", json: { email: input.value } });
+    input.value = "";
+    await reloadSettings();
+    input.focus();
+  } catch (err) {
+    $("#settings-error").textContent = err.message;
+  }
+});
+
+$("#test-mail").addEventListener("click", async (ev) => {
+  const button = ev.currentTarget;
+  button.disabled = true;
+  $("#settings-error").textContent = "";
+  try {
+    const data = await api("/api/notify/test", { method: "POST" });
+    toast(`Тестовое письмо отправлено: ${data.sent} ${plural(data.sent, "получатель", "получателя", "получателей")}`);
+  } catch (err) {
+    $("#settings-error").textContent = err.message;
+  } finally {
+    renderSettings();
+  }
+});
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("theme", theme); } catch {}
+  const button = $("#theme-btn");
+  const label = theme === "dark" ? "Светлая тема" : "Тёмная тема";
+  button.replaceChildren(icon(theme === "dark" ? "sun" : "moon"));
+  button.title = label;
+  button.setAttribute("aria-label", label);
+}
+
+for (const el of document.querySelectorAll("[data-icon]")) el.prepend(icon(el.dataset.icon));
+for (const [key, kind] of Object.entries(KINDS)) {
+  $("#kinds").append(h("label", { class: "kind-opt" },
+    h("input", { type: "radio", name: "kind", value: key }),
+    h("span", null, icon(kind.icon), kind.label)));
+}
+for (const button of document.querySelectorAll("[data-close]")) {
+  button.addEventListener("click", () => button.closest("dialog").close());
+}
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.addEventListener("click", (ev) => {
+    if (ev.target === dialog) dialog.close();
+  });
+}
+
+$("#add-btn").addEventListener("click", () => openMonitorDialog());
+$("#settings-btn").addEventListener("click", openSettings);
+$("#theme-btn").addEventListener("click", () =>
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+$("#search").addEventListener("input", (ev) => {
+  state.search = ev.target.value;
+  renderSidebar();
+});
+window.addEventListener("hashchange", route);
+
+setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+setFavicon(FAVICON.idle);
+route();
+setInterval(refresh, 5000);
+setInterval(() => {
+  for (const el of document.querySelectorAll("[data-ago]")) el.textContent = ago(Number(el.dataset.ago));
+}, 1000);
+</script>
+</body>
+</html>

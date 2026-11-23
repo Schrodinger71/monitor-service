@@ -1,0 +1,22 @@
+# Локальный мониторинг. Рабочий файл — config.toml, в git он не попадает.
+
+[server]
+bind = "127.0.0.1:8080"
+data_dir = "data"
+
+[check]
+# Письмо уходит после стольких сбоев подряд. В панели статус меняется сразу.
+fail_threshold = 2
+timeout_secs = 10
+
+[smtp]
+# Получатели добавляются в панели: Уведомления → Получатели.
+enabled = false
+host = "smtp.example.com"
+port = 587
+# starttls (обычно порт 587), tls (порт 465) или none (внутренний relay на 25 без шифрования).
+# Если не указано: tls для порта 465, иначе starttls.
+security = "starttls"
+username = ""
+password = ""
+from = "monitor@example.com"
