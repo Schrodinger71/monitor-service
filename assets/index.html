@@ -80,25 +80,33 @@
   }
 
   .topbar {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 16px;
+    gap: 16px;
+    padding: 0 20px;
     border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(14px);
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    margin-right: 4px;
-    color: var(--muted);
+    gap: 11px;
+    flex: none;
+    color: var(--ink);
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
+  }
+  .brand-name { white-space: nowrap; }
+  .topbar-divider {
+    width: 1px;
+    height: 22px;
+    flex: none;
+    background: var(--line-strong);
   }
   .mark-dot {
     width: 8px;
@@ -110,14 +118,41 @@
   .mark-dot.warn { background: var(--warn); }
   .mark-dot.idle { background: var(--idle); }
   .top-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
+    max-width: min(48vw, 520px);
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper-2);
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .top-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .top-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--up);
+  }
+  .top-status.down::before { background: var(--down); }
+  .top-status.warn::before { background: var(--warn); }
+  .top-status.idle::before { background: var(--idle); }
+  .top-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 8px;
+  }
+  .top-actions .btn { min-height: 34px; }
+  .top-actions .btn.solid { padding-inline: 16px; }
 
   .btn {
     display: inline-flex;
@@ -349,6 +384,67 @@
     overflow: hidden;
     background: var(--line);
   }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 14px;
+    flex: 1;
+    min-height: 300px;
+  }
+  .overview-grid > .panel { min-width: 0; }
+  .overview-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .overview-side .panel { padding: 16px; }
+  .overview-side .section-title { margin-bottom: 13px; }
+  .overview-side .section-title > span { white-space: nowrap; }
+  .overview-feed { min-height: 0; }
+  .overview-feed .scroll { min-height: 0; }
+  .status-breakdown { display: grid; gap: 11px; }
+  .status-breakdown-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .status-breakdown-row strong {
+    color: var(--ink);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-breakdown-row .lamp { margin: 0; }
+  .attention-list { display: grid; gap: 6px; }
+  .attention-item {
+    display: grid;
+    grid-template-columns: 7px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper-2);
+    text-align: left;
+    cursor: pointer;
+  }
+  .attention-item:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--ink) 4%, var(--paper-2)); }
+  .attention-item .lamp { margin: 0; }
+  .attention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+  .attention-state { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .side-empty { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .notification-card {
+    display: grid;
+    gap: 10px;
+    margin-top: auto;
+  }
+  .notification-copy { color: var(--muted); font-size: 12px; line-height: 1.65; }
+  .notification-copy strong { color: var(--ink); font-weight: 600; }
+  .notification-card .btn { width: 100%; }
   .metric { padding: 14px 16px; background: var(--paper-2); }
   .metric span { display: block; color: var(--muted); font-size: 12px; }
   .metric strong {
@@ -423,6 +519,27 @@
     font-weight: 600;
   }
   .section-title span { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .section-title .journal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .section-title .log-badge {
+    display: inline-grid;
+    place-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: var(--muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+  }
 
   .spark { height: 180px; }
   .spark svg { width: 100%; height: 100%; overflow: visible; }
@@ -447,44 +564,93 @@
     font-size: 14px;
   }
 
-  .feed { display: grid; }
-  .feed-row {
+  .log {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .log-head,
+  .log-row {
     display: grid;
-    grid-template-columns: 118px 19ch 6.25rem minmax(0, 1fr);
-    gap: 10px 12px;
+    grid-template-columns: 8.4rem minmax(7rem, 14rem) 7.4rem minmax(0, 1fr);
+    column-gap: 16px;
     align-items: center;
-    padding: 11px 0;
-    border-top: 1px solid var(--line);
-    font-size: 13px;
   }
-  .feed-row.simple {
-    grid-template-columns: 118px 6.25rem minmax(0, 1fr);
+  .log.simple .log-head,
+  .log.simple .log-row {
+    grid-template-columns: 8.4rem 7.4rem minmax(0, 1fr);
   }
-  .feed-row:first-child { border-top: 0; }
-  .feed-when {
+  .log-head {
+    padding: 0 4px 8px 14px;
+    color: var(--faint);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+  }
+  .scroll .log-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+  .log-row {
+    position: relative;
+    padding: 7px 4px 7px 14px;
+    color: var(--muted);
+  }
+  .log-row + .log-row { box-shadow: inset 0 1px 0 var(--line); }
+  .log-row::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--idle);
+  }
+  .log-row.up::before { background: var(--up); }
+  .log-row.down::before { background: var(--down); }
+  .log-row.warn::before { background: var(--warn); }
+  .log-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .log-time {
     color: var(--faint);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .feed-who {
-    width: 19ch;
-    font-weight: 600;
+  .log-name {
+    color: var(--ink);
+    font-weight: 500;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .feed-who:hover { text-decoration: underline; }
-  .feed-status {
-    width: 6.25rem;
-    justify-content: center;
-    box-sizing: border-box;
+  .log-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .log-level {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
-  .feed-msg {
-    color: var(--muted);
+  .log-level.up { color: var(--up); }
+  .log-level.down { color: var(--down); }
+  .log-level.warn { color: var(--warn); }
+  .log-msg {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  .log-empty {
+    margin: 0;
+    padding: 22px 2px;
+    color: var(--faint);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+  }
+  .log-empty::before { content: "# "; }
 
   .blank {
     padding: 48px 20px;
@@ -611,32 +777,49 @@
     .panel.grow .scroll { overflow: visible; }
     .metrics { grid-template-columns: 1fr 1fr; }
     .kinds { grid-template-columns: repeat(3, 1fr); }
-    .feed-row,
-    .feed-row.simple {
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 12px;
+    .log-row,
+    .log.simple .log-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 4px;
     }
-    .feed-when { grid-column: 1; }
-    .feed-status { grid-column: 2; justify-self: end; }
-    .feed-who,
-    .feed-msg { grid-column: 1 / -1; white-space: normal; }
+    .log-head { display: none; }
+    .log-level { justify-self: end; }
+    .log-name,
+    .log-msg { grid-column: 1 / -1; white-space: normal; }
     .top-status { display: none; }
+    .topbar { gap: 10px; padding-inline: 14px; }
+    .topbar-divider { display: none; }
+    .top-actions { gap: 6px; }
+    .top-actions .btn { padding-inline: 10px; }
+    .overview-grid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .overview-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .notification-card { margin-top: 0; }
+  }
+  @media (max-width: 560px) {
+    .topbar { gap: 8px; padding-inline: 10px; }
+    .brand { gap: 7px; font-size: 10px; letter-spacing: .07em; }
+    .brand-name { display: none; }
+    .top-actions { gap: 5px; }
+    .top-actions .btn { min-height: 30px; padding-inline: 8px; font-size: 11px; }
+    #theme-btn { font-size: 0; }
+    #theme-btn::after { content: "Тема"; font-size: 11px; }
+    .overview-side { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <a class="brand" href="#/">
+    <a class="brand" href="#/" aria-label="monitor-service — обзор">
       <span class="mark-dot" id="pulse"></span>
-      <span>monitor-service</span>
+      <span class="brand-name">monitor-service</span>
     </a>
-    <button type="button" class="btn tiny on" id="overview-btn">Общее</button>
-    <div class="top-status" id="top-status">Загрузка…</div>
+    <span class="topbar-divider" aria-hidden="true"></span>
+    <div class="top-status idle" id="top-status">Загрузка…</div>
     <div class="top-actions">
-      <button type="button" class="btn tiny ghost" id="theme-btn">Тема</button>
-      <button type="button" class="btn tiny ghost" id="settings-btn">Почта</button>
-      <button type="button" class="btn tiny solid" id="add-btn">Добавить</button>
+      <button type="button" class="btn tiny ghost" id="theme-btn" aria-label="Переключить тему">Тема</button>
+      <button type="button" class="btn tiny ghost" id="settings-btn">Уведомления</button>
+      <button type="button" class="btn tiny solid" id="add-btn">+ Новая проверка</button>
     </div>
   </header>
 
@@ -646,8 +829,8 @@
         <input class="search" id="search" type="search" placeholder="Поиск" aria-label="Поиск">
         <div class="filter" id="filters" role="group" aria-label="Фильтр">
           <button type="button" data-filter="all" class="on">Все</button>
-          <button type="button" data-filter="down">Падения</button>
-          <button type="button" data-filter="up">Живые</button>
+          <button type="button" data-filter="down">Недоступные</button>
+          <button type="button" data-filter="up">Доступные</button>
           <button type="button" data-filter="paused">Пауза</button>
         </div>
       </div>
@@ -745,7 +928,7 @@ const KINDS = {
   ping: { label: "Ping", target: "Хост", placeholder: "10.0.0.1", help: "Один ICMP-запрос через системный ping." },
   dns: { label: "DNS", target: "Имя", placeholder: "intranet.local", help: "Успех — имя разрешается в адрес." },
 };
-const STATUS = { up: "Жив", down: "Падение", pending: "Сбой", unknown: "Ждём", paused: "Пауза" };
+const STATUS = { up: "Доступен", down: "Недоступен", pending: "Сбой", unknown: "Ждём", paused: "Пауза" };
 const ORDER = { down: 0, pending: 1, unknown: 2, up: 3, paused: 4 };
 const INTERVALS = [15, 30, 60, 120, 300, 600, 1800, 3600];
 const FAV = { up: "#7f9e86", down: "#c27a72", warn: "#c2a56a", idle: "#7a828c" };
@@ -768,7 +951,6 @@ const state = {
 const $ = (s) => document.querySelector(s);
 const list = $("#list");
 const stage = $("#stage");
-const overviewBtn = $("#overview-btn");
 const monitorDialog = $("#monitor-dialog");
 const monitorForm = $("#monitor-form");
 const fields = monitorForm.elements;
@@ -791,9 +973,9 @@ function h(tag, props, ...children) {
   return el;
 }
 
-const dateFmt = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const logFmt = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const timeFmt = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
-const fmtDate = (ts) => dateFmt.format(new Date(ts * 1000));
+const fmtLog = (ts) => logFmt.format(new Date(ts * 1000)).replace(",", "");
 const fmtTime = (ts) => timeFmt.format(new Date(ts * 1000));
 
 function fmtMs(ms) {
@@ -927,7 +1109,6 @@ function route() {
     state.stats = null;
     state.keys.stats = null;
   }
-  overviewBtn.classList.toggle("on", state.selected == null);
   renderList();
   renderStage();
   refresh(true);
@@ -949,19 +1130,23 @@ function renderChrome() {
   const status = $("#top-status");
   const c = counts();
   pulse.className = "mark-dot";
+  status.className = "top-status";
   if (state.offline) {
     pulse.classList.add("idle");
+    status.classList.add("idle");
     status.textContent = "Нет связи с сервисом";
     setFavicon(FAV.idle);
     document.title = "monitor-service";
     return;
   }
   if (!state.loaded) {
+    status.classList.add("idle");
     status.textContent = "Загрузка…";
     return;
   }
   if (!state.monitors.length) {
     pulse.classList.add("up");
+    status.classList.add("up");
     status.textContent = "Проверок пока нет";
     setFavicon(FAV.up);
     document.title = "monitor-service";
@@ -969,14 +1154,17 @@ function renderChrome() {
   }
   if (c.down) {
     pulse.classList.add("down");
-    status.textContent = `Падений: ${c.down} · живых: ${c.up}`;
+    status.classList.add("down");
+    status.textContent = `Недоступных: ${c.down} · доступных: ${c.up}`;
     setFavicon(FAV.down);
   } else if (c.pending) {
     pulse.classList.add("warn");
-    status.textContent = `Сбои: ${c.pending} · живых: ${c.up}`;
+    status.classList.add("warn");
+    status.textContent = `Сбои: ${c.pending} · доступных: ${c.up}`;
     setFavicon(FAV.warn);
   } else {
     pulse.classList.add("up");
+    status.classList.add("up");
     status.textContent = `Всё на связи · ${c.up} ${plural(c.up, "сервис", "сервиса", "сервисов")}`;
     setFavicon(FAV.up);
   }
@@ -1057,15 +1245,59 @@ function renderOverview() {
       h("button", { type: "button", class: "btn solid", onclick: () => openMonitorDialog() }, "Добавить")));
     return;
   }
+
   const c = counts();
   const measured = state.monitors.filter((m) => m.enabled && m.uptime_24h != null);
   const avg = measured.length
     ? measured.reduce((sum, m) => sum + m.uptime_24h, 0) / measured.length
     : null;
+
   let title = "Ждём первых проверок";
   if (c.down) title = c.down === 1 ? "Один сервис недоступен" : `Недоступно: ${c.down}`;
   else if (c.pending) title = "Есть сбои";
   else if (c.up) title = "Все системы работают";
+
+  const n = state.events.length;
+  const attentionTotal = state.monitors.filter((m) => ["down", "pending", "unknown"].includes(statusOf(m))).length;
+  const attention = state.monitors
+    .filter((m) => ["down", "pending", "unknown"].includes(statusOf(m)))
+    .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)] || a.name.localeCompare(b.name, "ru"))
+    .slice(0, 5);
+
+  const breakdown = h("div", { class: "status-breakdown" },
+    ...[
+      ["up", "Работают", c.up],
+      ["down", "Недоступны", c.down],
+      ["pending", "Сбои", c.pending],
+      ["unknown", "Ожидают проверки", c.unknown],
+      ["paused", "Приостановлены", c.paused],
+    ].map(([key, label, value]) =>
+      h("div", { class: "status-breakdown-row" },
+        h("span", { class: `lamp ${toneOf(key)}` }),
+        h("span", null, label),
+        h("strong", null, String(value)))));
+
+  const attentionContent = attention.length
+    ? h("div", { class: "attention-list" },
+        ...attention.map((m) => {
+          const status = statusOf(m);
+          return h("button", {
+            type: "button",
+            class: "attention-item",
+            onclick: () => { location.hash = `#/m/${m.id}`; },
+            title: `Открыть ${m.name}`,
+          },
+            h("span", { class: `lamp ${toneOf(status)}` }),
+            h("span", { class: "attention-name" }, m.name),
+            h("span", { class: "attention-state" }, STATUS[status]));
+        }))
+    : h("div", { class: "side-empty" }, "Проблемных сервисов нет. Все проверки в штатном режиме.");
+
+  const notificationText = state.settings
+    ? (state.settings.smtp_enabled
+        ? `SMTP включён · ${state.settings.recipients.length} ${plural(state.settings.recipients.length, "получатель", "получателя", "получателей")}`
+        : "SMTP пока не настроен")
+    : `Уведомление отправляется после ${state.threshold} ${plural(state.threshold, "сбоя", "сбоев", "сбоев")} подряд.`;
 
   stage.append(
     h("div", { class: "panel hero" },
@@ -1075,33 +1307,55 @@ function renderOverview() {
           `${state.monitors.length} ${plural(state.monitors.length, "проверка", "проверки", "проверок")}`,
           ` · письмо после ${state.threshold} ${plural(state.threshold, "сбоя", "сбоев", "сбоев")} подряд`))),
     h("div", { class: "metrics" },
-      metric("Живые", String(c.up), c.up ? "up" : ""),
+      metric("Доступные", String(c.up), c.up ? "up" : ""),
       metric("Сбой", String(c.pending), c.pending ? "warn" : ""),
-      metric("Падения", String(c.down), c.down ? "down" : ""),
+      metric("Недоступные", String(c.down), c.down ? "down" : ""),
       metric("Аптайм 24ч", fmtUptime(avg), uptimeClass(avg))),
-    h("div", { class: "panel grow" },
-      h("h2", { class: "section-title" }, "Лента событий", h("span", null, "клик по имени открывает сервис")),
-      h("div", { class: "scroll" }, feed(state.events, true))));
+    h("div", { class: "overview-grid" },
+      h("div", { class: "panel grow overview-feed" },
+        h("h2", { class: "section-title" },
+          h("span", { class: "journal-title" }, h("span", { class: "log-badge" }, "LOG"), "Журнал"),
+          h("span", null, n
+            ? `${n} ${plural(n, "запись", "записи", "записей")}`
+            : "смены статуса")),
+        h("div", { class: "scroll" }, feed(state.events, true))),
+      h("aside", { class: "overview-side", "aria-label": "Сводка состояния" },
+        h("section", { class: "panel" },
+          h("h2", { class: "section-title" }, "Состояние", h("span", null, "сейчас")),
+          breakdown),
+        h("section", { class: "panel" },
+          h("h2", { class: "section-title" }, "Требуют внимания", h("span", null, String(attentionTotal))),
+          attentionContent),
+        h("section", { class: "panel notification-card" },
+          h("h2", { class: "section-title" }, "Уведомления"),
+          h("div", { class: "notification-copy" },
+            h("strong", null, notificationText),
+            h("div", null, "Управление SMTP и списком получателей.")),
+          h("button", { type: "button", class: "btn tiny ghost", onclick: openSettings }, "Настроить уведомления"))))
+  );
 }
 
 function feed(events, withMonitor) {
-  if (!events.length) return h("p", { class: "empty-note" }, "Событий пока нет");
-  const wrap = h("div", { class: "feed" });
+  if (!events.length) return h("p", { class: "log-empty" }, "записей пока нет");
+  const labels = withMonitor
+    ? ["Время", "Сервис", "Статус", "Сообщение"]
+    : ["Время", "Статус", "Сообщение"];
+  const wrap = h("div", { class: "log" + (withMonitor ? "" : " simple") },
+    h("div", { class: "log-head" }, ...labels.map((label) => h("span", null, label))));
   for (const event of events) {
-    const status = h("span", { class: `chip feed-status ${toneOf(event.status)}` }, STATUS[event.status]);
-    const msg = h("span", { class: "feed-msg", title: event.message }, event.message);
+    const tone = toneOf(event.status);
+    const cells = [h("div", { class: "log-time" }, fmtLog(event.at))];
     if (withMonitor) {
-      wrap.append(h("div", { class: "feed-row" },
-        h("div", { class: "feed-when" }, fmtDate(event.at)),
-        h("a", { class: "feed-who", href: `#/m/${event.monitor_id}`, title: event.monitor_name }, event.monitor_name),
-        status,
-        msg));
-    } else {
-      wrap.append(h("div", { class: "feed-row simple" },
-        h("div", { class: "feed-when" }, fmtDate(event.at)),
-        status,
-        msg));
+      cells.push(h("a", {
+        class: "log-name",
+        href: `#/m/${event.monitor_id}`,
+        title: event.monitor_name,
+      }, event.monitor_name));
     }
+    cells.push(
+      h("div", { class: `log-level ${tone}` }, STATUS[event.status]),
+      h("div", { class: "log-msg", title: event.message }, event.message));
+    wrap.append(h("div", { class: `log-row ${tone}` }, ...cells));
   }
   return wrap;
 }
@@ -1119,7 +1373,7 @@ function renderDetail(m) {
       `Сбоев подряд: ${m.consecutive_failures} из ${state.threshold}. Письмо уйдёт, если сбой повторится.`);
   } else if (status === "down") {
     note = h("div", { class: "note down" },
-      `Падение уже ${m.consecutive_failures} ${plural(m.consecutive_failures, "проверку", "проверки", "проверок")}. Получатели уведомлены.`);
+      `Недоступен уже ${m.consecutive_failures} ${plural(m.consecutive_failures, "проверку", "проверки", "проверок")}. Получатели уведомлены.`);
   }
 
   stage.append(
@@ -1164,7 +1418,9 @@ function renderDetail(m) {
       h("h2", { class: "section-title" }, "Время ответа", h("span", null, "24 часа")),
       stats ? spark(stats.points) : h("div", { class: "spark-empty" }, "Загрузка…")),
     h("div", { class: "panel" },
-      h("h2", { class: "section-title" }, "События", h("span", null, "смена статуса")),
+      h("h2", { class: "section-title" },
+        h("span", { class: "journal-title" }, h("span", { class: "log-badge" }, "LOG"), "Журнал"),
+        h("span", null, "смена статуса")),
       stats ? feed(stats.events, false) : h("p", { class: "empty-note" }, "Загрузка…")));
 }
 
@@ -1450,7 +1706,6 @@ for (const dialog of document.querySelectorAll("dialog")) {
   dialog.addEventListener("click", (ev) => { if (ev.target === dialog) dialog.close(); });
 }
 
-overviewBtn.addEventListener("click", () => { location.hash = "#/"; });
 $("#add-btn").addEventListener("click", () => openMonitorDialog());
 $("#settings-btn").addEventListener("click", openSettings);
 $("#theme-btn").addEventListener("click", () =>
